@@ -1,0 +1,41 @@
+name: Sync upstream and build
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream master
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/myfreeer/7z-build-nsis.git
+          git fetch upstream master
+          if git diff --quiet HEAD..upstream/master; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No upstream changes."
+            exit 0
+          fi
+          if git merge upstream/master --no-edit; then
+            git push origin master
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            raw=$(sed -n 's/^set rawversion=\([0-9]*\)$/\1/p' 7-zip-build.bat)
+            echo "Upstream merged, version now: ${raw:0:2}.${raw:2}"
+          else
+            echo "::error::Merge conflict with upstream/master, needs manual resolution"
+            exit 1
+          fi
