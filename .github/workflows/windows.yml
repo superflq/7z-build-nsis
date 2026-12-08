@@ -48,6 +48,11 @@ jobs:
         shell: cmd
         run: |
           set "PATH=C:\Program Files\7-Zip;%PATH%"
+          where 7z || (echo 7z not found in PATH & exit /b 1)
+          for /d %%d in ("C:\Program Files\Microsoft Visual Studio\2022\*") do if exist "%%~fd\Common7\Tools\VsDevCmd.bat" set "VSDEVCMD=%%~fd\Common7\Tools\VsDevCmd.bat"
+          if not defined VSDEVCMD (echo Visual Studio 2022 not found & exit /b 1)
+          echo Using "%VSDEVCMD%"
+          call "%VSDEVCMD%" -arch=x64
           call 7-zip-build.bat
 
       - name: Upload build artifact
