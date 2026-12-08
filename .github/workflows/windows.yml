@@ -1,0 +1,81 @@
+name: Windows build
+
+on:
+  push:
+    paths:
+      - '7-zip-build.bat'
+      - '7-zip-patch*.sh'
+      - 'pack-*.txt'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Detect 7-Zip version
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = (Select-String -Path 7-zip-build.bat -Pattern '^set rawversion=(\d+)').Matches[0].Groups[1].Value
+          $ver = '{0}.{1}' -f $raw.Substring(0, 2), $raw.Substring(2)
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "VER=$ver" >> $env:GITHUB_ENV
+
+      - name: Install busybox
+        shell: pwsh
+        run: choco install busybox -y --no-progress
+
+      - name: Ensure busybox available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command busybox.exe -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest -Uri 'https://frippery.org/files/busybox/busybox.exe' -OutFile 'busybox.exe'
+          }
+
+      - name: Build
+        shell: cmd
+        run: |
+          set "PATH=C:\Program Files\7-Zip;%PATH%"
+          call 7-zip-build.bat
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: 7z${{ steps.ver.outputs.version }}-windows
+          path: |
+            7z*.7z
+            7z*.exe
+            !7z*-src.7z
+          if-no-files-found: error
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ver = $env:VER
+          $num = $ver.Replace('.', '')
+          $files = Get-ChildItem -File | Where-Object { ($_.Name -like '7z*.7z' -or $_.Name -like '7z*.exe') -and $_.Name -notlike '7z*-src.7z' } | ForEach-Object { $_.Name }
+          $notes = "7-zip $ver with NSIS script decompiling (unofficial build).`n`n* 7z${num}-x64.exe: 7-Zip for 64-bit Windows (x64).`n* 7z${num}-x86.exe: 7-Zip for 32-bit Windows (x86).`n* 7z${num}.7z: Everything compiled.`n`nUpstream: https://github.com/myfreeer/7z-build-nsis"
+          $ok = $false
+          for ($i = 1; $i -le 5; $i++) {
+            if (gh release view $ver 2>$null) {
+              if (gh release upload $ver @files --clobber) { $ok = $true; break }
+            } elseif (gh release create $ver @files --title $ver --notes $notes) {
+              $ok = $true; break
+            }
+            Start-Sleep -Seconds 15
+          }
+          if (-not $ok) { exit 1 }
