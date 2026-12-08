@@ -2,11 +2,14 @@ name: Linux build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: linux-build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -31,3 +34,26 @@ jobs:
           name: 7zz-nsis-linux-${{ runner.arch }}
           path: dist/*.tar.gz
           if-no-files-found: error
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          raw=$(sed -n 's/^sevenzip_version=\${SEVENZIP_VERSION:-\(7z[0-9]*\)}/\1/p' 7-zip-build.sh)
+          ver="${raw:2:2}.${raw:4}"
+          files=$(ls dist/7z*-linux-*.tar.gz)
+          notes="7-zip $ver with NSIS script decompiling (unofficial build).
+
+          * ${files##*/}: 7zz for Linux (x86_64), full-featured with NSIS handler.
+
+          Upstream: https://github.com/myfreeer/7z-build-nsis"
+          ok=0
+          for i in 1 2 3 4 5; do
+            if gh release view "$ver" >/dev/null 2>&1; then
+              if gh release upload "$ver" $files --clobber; then ok=1; break; fi
+            elif gh release create "$ver" $files --title "$ver" --notes "$notes"; then
+              ok=1; break
+            fi
+            sleep 15
+          done
+          [ "$ok" = 1 ] || exit 1
