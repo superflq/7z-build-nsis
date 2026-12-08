@@ -78,10 +78,13 @@ jobs:
           $notes = "7-zip $ver with NSIS script decompiling (unofficial build).`n`n* 7z${num}-x64.exe: 7-Zip for 64-bit Windows (x64).`n* 7z${num}-x86.exe: 7-Zip for 32-bit Windows (x86).`n* 7z${num}.7z: Everything compiled.`n`nUpstream: https://github.com/myfreeer/7z-build-nsis"
           $ok = $false
           for ($i = 1; $i -le 5; $i++) {
-            if (gh release view $ver 2>$null) {
-              if (gh release upload $ver @files --clobber) { $ok = $true; break }
-            } elseif (gh release create $ver @files --title $ver --notes $notes) {
-              $ok = $true; break
+            gh release view $ver *> $null
+            if ($LASTEXITCODE -eq 0) {
+              gh release upload $ver @files --clobber
+              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            } else {
+              gh release create $ver @files --title $ver --notes $notes
+              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
             }
             Start-Sleep -Seconds 15
           }
