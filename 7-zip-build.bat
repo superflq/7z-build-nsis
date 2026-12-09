@@ -270,6 +270,11 @@ xcopy /S /G /H /R /Y /Q .\Lang ..\7-zip-x86\Lang
 xcopy /S /G /H /R /Y /Q .\Lang ..\7-zip-x64\Lang
 for /f "tokens=* eol=; delims=" %%i in (..\..\..\pack-7-zip-common.txt) do if exist "%%~i" copy /Y "%%~i" ..\7-zip-x86\
 for /f "tokens=* eol=; delims=" %%i in (..\..\..\pack-7-zip-common.txt) do if exist "%%~i" copy /Y "%%~i" ..\7-zip-x64\
+if exist "%Build_Root%\7-zip-cn.chm" (
+  copy /Y "%Build_Root%\7-zip-cn.chm" ..\7-zip-x86\7-zip.chm >nul
+  copy /Y "%Build_Root%\7-zip-cn.chm" ..\7-zip-x64\7-zip.chm >nul
+  echo Replaced 7-zip.chm with Chinese version (7-zip-cn.chm)
+)
 cd ..
 del /f /s /q installer\* >nul
 rd /s /q installer
