@@ -75,7 +75,7 @@ jobs:
           $ver = $env:VER
           $num = $ver.Replace('.', '')
           $files = Get-ChildItem -File | Where-Object { ($_.Name -like '7z*.7z' -or $_.Name -like '7z*.exe') -and $_.Name -notlike '7z*-src.7z' } | ForEach-Object { $_.Name }
-          $notes = "7-zip $ver with NSIS script decompiling (unofficial build).`n`n* 7z${num}-x64.exe: 7-Zip for 64-bit Windows (x64).`n* 7z${num}-x86.exe: 7-Zip for 32-bit Windows (x86).`n* 7z${num}.7z: Everything compiled.`n`nUpstream: https://github.com/myfreeer/7z-build-nsis"
+          $notes = "7-zip $ver with NSIS script decompiling (unofficial build, Chinese help file included).`n`n* 7z${num}-x64.exe: 7-Zip for 64-bit Windows (x64).`n* 7z${num}-x86.exe: 7-Zip for 32-bit Windows (x86).`n* 7z${num}.7z: Everything compiled.`n`nNote: 7-zip.chm in all packages is replaced with the Chinese help file (7-zip-cn.chm in repo).`n`nUpstream: https://github.com/myfreeer/7z-build-nsis"
           $ok = $false
           for ($i = 1; $i -le 5; $i++) {
             gh release view $ver *> $null
