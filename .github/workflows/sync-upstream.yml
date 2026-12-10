@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  administration: write
 
 jobs:
   sync:
@@ -39,3 +40,14 @@ jobs:
             echo "::error::Merge conflict with upstream/master, needs manual resolution"
             exit 1
           fi
+
+      - name: Update About description with current version
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          raw=$(sed -n 's/^set rawversion=\([0-9]*\)$/\1/p' 7-zip-build.bat)
+          ver="${raw:0:2}.${raw:2}"
+          gh repo edit "$GITHUB_REPOSITORY" \
+            --description "7-Zip build & package with NSIS script decompiling. Auto-syncs upstream and builds the latest version (currently ${ver}) with Chinese help file (中文帮助文档)." \
+            --homepage "https://github.com/$GITHUB_REPOSITORY/releases/latest"
